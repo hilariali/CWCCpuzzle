@@ -1,97 +1,87 @@
-# Interactive Video Quiz (EdPuzzle Clone)
+# Interactive Video Quiz
 
-A web application that allows teachers to create interactive video lessons using YouTube. Teachers can add questions (Multiple Choice, Open Ended) and notes at specific timestamps. Students watch the video, which auto-pauses at these interaction points.
+Interactive Video Quiz is a React web application for creating and watching timestamped quizzes over YouTube videos. Teachers can create classes, manage student enrollment, build interactive lessons, and assign videos. Students can watch assigned lessons and answer questions that pause playback at configured timestamps.
 
 ## Features
 
-### Roles
-- **Teacher**: Create classes, manage students, create interactive videos, assign videos to classes.
-- **Student**: View enrolled classes, watch assigned videos, answer questions.
+- Teacher and student registration and login.
+- Role-based routes for teacher and student dashboards.
+- Teacher class creation and student enrollment by email.
+- YouTube lesson creation and editing.
+- Timestamped interactions with three types: multiple choice, open ended, and note.
+- Student playback that pauses at interactions and displays an answer overlay.
+- Multiple-choice feedback and response submission.
+- Class assignments for interactive videos.
+- Google Sheets storage through a Google Apps Script web app.
 
-### Interactive Elements
-- **Multiple Choice**: Auto-graded questions.
-- **Open Ended**: Text response questions.
-- **Note**: Informational pauses with no question.
+## Technology stack
 
-## Tech Stack
+- React 19 with Vite.
+- React Router DOM for client-side routing and protected routes.
+- Tailwind CSS for styling.
+- `react-youtube` for embedded YouTube playback.
+- Axios for frontend-to-backend requests.
+- Google Apps Script as the backend web app.
+- Google Sheets as the data store.
 
-- **Frontend**: React (Vite), Tailwind CSS
-- **Routing**: React Router DOM (protected routes for auth)
-- **Video**: `react-youtube` API wrapper
-- **Backend**: Google Apps Script (Web App)
-- **Database**: Google Sheets
+The application source is in [`interactive-video-quiz/`](interactive-video-quiz/). The repository root does not contain a frontend package manifest.
 
-## Project Structure
+## Running locally
 
+### Prerequisites
+
+- Node.js. The existing project README specifies Node.js 18 or later.
+- A Google account if you need to deploy the backend.
+
+### Configure and deploy the backend
+
+1. Create or open a Google Sheet.
+2. Open **Extensions > Apps Script**.
+3. Copy the complete contents of [`interactive-video-quiz/backend/Code.js`](interactive-video-quiz/backend/Code.js) into the Apps Script project.
+4. Deploy the script as a web app with **Execute as: Me** and **Who has access: Anyone**.
+5. Deploy a new version whenever the Apps Script code changes.
+6. Copy the resulting web app URL.
+
+The Apps Script creates these sheets on first access when they do not exist: `Users`, `Classes`, `Enrollments`, `Assignments`, `Videos`, `Interactions`, and `Responses`.
+
+### Install and start the frontend
+
+From the repository root:
+
+```bash
+cd interactive-video-quiz
+npm install
 ```
-interactive-video-quiz/
-├── src/
-│   ├── components/     # Reusable UI components
-│   ├── contexts/       # React Contexts (AuthContext)
-│   ├── pages/          # Page views (Login, Dashboard, Editor, Lesson)
-│   ├── services/       # API abstraction layer
-│   └── lib/            # Utilities (Tailwind class merger)
-├── backend/
-│   ├── Code.js         # Google Apps Script Source Code
-│   └── README.md       # Backend deployment instructions
-└── vercel.json         # Deployment configuration
+
+Set the `API_URL` constant in [`src/services/api.js`](interactive-video-quiz/src/services/api.js) to the deployed Google Apps Script web app URL, then start the Vite development server:
+
+```bash
+npm run dev
 ```
 
-## Setup Guide
+Other scripts defined by the project are:
 
-### 1. Prerequisites
-- Node.js (v18+)
-- Google Account (for Backend)
+```bash
+npm run build
+npm run lint
+npm run preview
+```
 
-### 2. Backend Deployment (Google Apps Script)
-The backend is serverless and free, hosted on Google.
-1. Create a new Google Sheet.
-2. Go to **Extensions > Apps Script**.
-3. Copy the content of `backend/Code.js` into the script editor.
-4. **Deploy as Web App**:
-   - Access: "Anyone"
-   - Execute as: "Me"
-   - **Important**: When updating code, always deploy as a **New Version**.
-5. Copy the resulting **Web App URL**.
+## Current limitations
 
-### 3. Frontend Setup
-1. Clone the repository.
-   ```bash
-   git clone <repo_url>
-   cd interactive-video-quiz
-   ```
-2. Install dependencies.
-   ```bash
-   npm install
-   ```
-3. Configure Environment.
-   - Open `src/services/api.js`.
-   - Replace `API_URL` with your **Google Web App URL**.
-4. Run locally.
-   ```bash
-   npm run dev
-   ```
+- The backend is a Google Apps Script project rather than a separately runnable server.
+- Video interactions are appended to the `Interactions` sheet; the current backend does not provide update or delete operations for saved interactions.
+- The teacher UI includes lesson and class management, but the repository does not implement teacher response analytics or reporting views.
+- Student response submission currently sends the literal `student_1` identifier from the lesson page.
+- Open-ended answers and notes are treated as automatically correct in the frontend. Multiple-choice correctness is handled in the browser.
+- The backend accepts the submitted score and does not independently grade or validate responses.
+- The frontend uses a hard-coded API URL in `src/services/api.js` rather than an environment-based configuration.
+- The repository contains design and requirements documents describing features that are not all present in the current implementation.
 
-## Development Guide
+## Security notes
 
-### Adding New Features
-1. **Backend**:
-   - Modify `backend/Code.js` to add new `doPost` actions or helper functions.
-   - Update `getSheet` to initialize new sheets if needed.
-   - **Redeploy** the Web App to apply changes.
-2. **Frontend**:
-   - Add the new API method in `src/services/api.js`.
-   - specific feature logic in React components.
+Do not use the current backend with real user passwords or sensitive student data without a security review. `backend/Code.js` stores and compares passwords in plain text in Google Sheets, and its web-app deployment instructions allow anonymous access. Backend actions do not establish a session or enforce the logged-in user's ownership of classes, videos, or responses. The frontend also stores the returned user object in browser `localStorage`.
 
-### Data Schema
-The application uses the following Google Sheets:
-- **Users**: `Email`, `Password`, `Name`, `Role`
-- **Classes**: `ID`, `Name`, `TeacherEmail`, `Description`
-- **Enrollments**: `ClassID`, `StudentEmail`
-- **Assignments**: `ID`, `ClassID`, `VideoID`, `DueDate`
-- **Videos**: `ID`, `URL`, `Title`, `CreatedAt`
-- **Interactions**: `ID`, `VideoID`, `Timestamp`, `Type`, `Question`, `OptionsJSON`, `CorrectAnswer`
-- **Responses**: `ID`, `StudentID`, `VideoID`, `InteractionID`, `Answer`, `Score`, `SubmittedAt`
+The committed `src/services/api.js` contains a deployed Google Apps Script URL. Treat that endpoint as public, rotate or replace it if it is not intended for repository users, and move deployment-specific configuration out of source control before publishing a production deployment.
 
-## License
-MIT
+The project ignores `node_modules`, `dist`, local files, logs, and common editor artifacts. No `node_modules`, log files, build output, archive, environment file, or key file was present in the audited working tree.
